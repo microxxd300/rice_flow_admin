@@ -135,3 +135,35 @@ describe('session without a refresh token', () => {
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/token/refresh/'))).toBe(false);
   });
 });
+
+describe('account gate and activity log', () => {
+  it('announces a 403 that asks the account to change its password first', async () => {
+    const dispatchEvent = vi.fn();
+    vi.stubGlobal('window', { dispatchEvent });
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      jsonResponse({ detail: 'Choose your own password first.', code: 'password_change_required' }, 403)));
+
+    await expect(api.stats()).rejects.toThrow('Choose your own password first.');
+    expect(dispatchEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'auth:gate', detail: 'password_change_required' }));
+  });
+
+  it('does not announce an ordinary 403', async () => {
+    const dispatchEvent = vi.fn();
+    vi.stubGlobal('window', { dispatchEvent });
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ detail: 'Admins only.' }, 403)));
+
+    await expect(api.stats()).rejects.toThrow('Admins only.');
+    expect(dispatchEvent).not.toHaveBeenCalled();
+  });
+
+  it('sends only the activity-log filters that are set', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse([]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.changes({ q: 'maria', role: 'farmer', module: '', status: 'failed', limit: 500 });
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/activity\/changes\/\?q=maria&role=farmer&status=failed&limit=500$/);
+  });
+});

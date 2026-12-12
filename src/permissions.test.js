@@ -31,6 +31,11 @@ describe('canAccess', () => {
     }
   });
 
+  it('lets both roles change their own password', () => {
+    expect(canAccess(ROLE.ADMIN, '/password')).toBe(true);
+    expect(canAccess(ROLE.VALIDATOR, '/password')).toBe(true);
+  });
+
   it('has no AI knowledge page any more', () => {
     expect(canAccess(ROLE.ADMIN, '/knowledge')).toBe(false);
   });

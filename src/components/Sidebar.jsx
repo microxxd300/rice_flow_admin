@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Map, Tractor, Users, Database,
-  SlidersHorizontal, LogOut, History,
+  SlidersHorizontal, LogOut, History, KeyRound,
 } from 'lucide-react';
+import NotificationBell from './NotificationBell';
 import logo from '../assets/brand/logo_full.png';
 import { C, radius } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { canAccess, ROLE, ROLE_LABEL } from '../permissions';
 
 /* The pages, filtered by role: a validator never sees Users, Import or the
-   Change Log (the server enforces the same split). */
+   Activity Log (the server enforces the same split). */
 const MENU = [
   { to: '/',         label: 'Dashboard',         Icon: LayoutDashboard   },
   { to: '/map',      label: 'Farm Map',          Icon: Map               },
@@ -18,7 +19,7 @@ const MENU = [
   { to: '/users',    label: 'Users',             Icon: Users             },
   { to: '/datasets', label: 'Rice Varieties',    Icon: Database          },
   { to: '/rules',    label: 'Suitability Rules', Icon: SlidersHorizontal },
-  { to: '/changes',  label: 'Change Log',        Icon: History           },
+  { to: '/changes',  label: 'Activity Log',      Icon: History           },
 ];
 
 function SectionLabel({ children }) {
@@ -102,6 +103,7 @@ function ActionItem({ label, Icon, onClick, danger }) {
 
 export default function Sidebar() {
   const { user, logout, role } = useAuth();
+  const navigate = useNavigate();
   // The profile has first/last name, not a single name field
   const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim()
     || user?.username || ROLE_LABEL[role] || 'Admin';
@@ -117,10 +119,13 @@ export default function Sidebar() {
       boxSizing: 'border-box',
     }}>
 
-      {/* Brand */}
-      <div style={{ padding: '0 20px' }}>
-        <img src={logo} alt="RiceFlow" style={{ width: 96, height: 'auto', display: 'block' }} />
-        <p style={{ fontSize: 11, fontWeight: 700, color: C.textSecondary, marginTop: 4, letterSpacing: '0.04em' }}>ADMIN · PANABO CITY</p>
+      {/* Brand, and the bell */}
+      <div style={{ padding: '0 16px 0 20px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+        <div>
+          <img src={logo} alt="RiceFlow" style={{ width: 96, height: 'auto', display: 'block' }} />
+          <p style={{ fontSize: 11, fontWeight: 700, color: C.textSecondary, marginTop: 4, letterSpacing: '0.04em' }}>ADMIN · PANABO CITY</p>
+        </div>
+        <NotificationBell />
       </div>
 
       {/* Scrollable nav */}
@@ -132,6 +137,7 @@ export default function Sidebar() {
 
         <SectionLabel>Account</SectionLabel>
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <ActionItem label="Change password" Icon={KeyRound} onClick={() => navigate('/password')} />
           <ActionItem label="Log out" Icon={LogOut} onClick={logout} danger />
         </nav>
       </div>
