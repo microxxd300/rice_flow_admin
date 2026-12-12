@@ -135,11 +135,19 @@ async function uploadFile(method, path, file, fieldName = 'file') {
   return handleResponse(res);
 }
 
+/* The server answers 403 with one of these codes while an account must first
+   choose its own password (or confirm its email). AuthContext hears the event
+   and shows the change-password screen. */
+export const GATE_CODES = ['password_change_required', 'email_not_verified'];
+
 async function handleResponse(res) {
 
   if (res.status === 204) return null;
   // A crashed server answers with an HTML page, which is not JSON
   const data = await res.json().catch(() => ({}));
+  if (res.status === 403 && GATE_CODES.includes(data.code)) {
+    window.dispatchEvent(new CustomEvent('auth:gate', { detail: data.code }));
+  }
   if (!res.ok) {
     // DRF validation errors arrive as a dict of arrays-of-strings.
     // Collect every string in the response so the caller can show
@@ -190,9 +198,21 @@ export const api = {
   stats:        ()                => request('GET',  'auth/admin-stats/'),
   // Crops per growth stage and the farms that need attention (both roles)
   seasonBoard:  ()                => request('GET',  'auth/admin-season/'),
-  // Change log (admin only): who changed what from this website
-  changes:      ({ role, limit } = {}) => request('GET', `activity/changes/${query({ role, limit })}`),
+  // Activity log (admin only): who did what, on this website and in the app.
+  // Filters: q, role, module, status (success|failed), date_from, date_to, limit
+  changes:      (params = {})    => request('GET', `activity/changes/${query(params)}`),
   changesPreview: ()              => request('GET', CHANGES_PREVIEW),
+  activityModules: ()             => request('GET', 'activity/modules/'),
+
+  // The bell: this account's notices. Always fresh — the bell asks every 15 seconds.
+  notices:      ()                => request('GET',  'activity/notices/', null, { fresh: true }),
+  unreadCount:  ()                => request('GET',  'activity/notices/unread-count/', null, { fresh: true }),
+  markNotice:   (id, read)        => request('POST', `activity/notices/${id}/read/`, { read }),
+  markAllNotices: ()              => request('POST', 'activity/notices/read-all/'),
+
+  // Choose a new password; the answer carries new tokens (the old ones are revoked)
+  changePassword: (current_password, new_password, new_password2) =>
+    request('POST', 'auth/change-password/', { current_password, new_password, new_password2 }),
   systemHealth: ()                => request('GET',  'auth/system-health/'),
 
   users:        ()                => request('GET',    'auth/users/'),

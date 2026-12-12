@@ -259,7 +259,8 @@ function UserFormModal({ open, initial, onClose, onSaved }) {
     setError('');
     try {
       const payload = { ...form };
-      if (editing && !payload.password) delete payload.password;
+      // A new account gets a temporary password by email from the server
+      if (!editing || !payload.password) delete payload.password;
       const saved = editing
         ? await api.updateUser(initial.id, payload)
         : await api.createUser(payload);
@@ -318,12 +319,24 @@ function UserFormModal({ open, initial, onClose, onSaved }) {
             <Field label="Email *">
               <TextInput type="email" value={form.email} onChange={v => set('email', v)} placeholder="juan@example.com" />
             </Field>
-            <Field full label={editing ? 'New Password' : 'Password *'} hint={editing ? 'Leave blank to keep the current password.' : 'Minimum 8 characters.'}>
+            {!editing && (
+              <div style={{
+                gridColumn: '1 / -1', display: 'flex', gap: 10, alignItems: 'flex-start',
+                padding: '12px 14px', borderRadius: 12, backgroundColor: C.infoLight,
+              }}>
+                <Mail size={15} color={C.info} style={{ flexShrink: 0, marginTop: 1 }} />
+                <p style={{ fontSize: 12.5, color: C.text, lineHeight: '18px' }}>
+                  RiceFlow emails a <b>temporary password</b> to this address. It works for 3 days,
+                  and the person must choose their own password the first time they log in.
+                </p>
+              </div>
+            )}
+            {editing && <Field full label="New temporary password" hint="Leave blank to keep the current password. A password set here is temporary: they must choose their own at their next login.">
               <TextInput
                 type={showPw ? 'text' : 'password'}
                 value={form.password}
                 onChange={v => set('password', v)}
-                placeholder={editing ? 'Leave blank to keep current password' : 'At least 8 characters'}
+                placeholder="Leave blank to keep current password"
                 rightSlot={
                   <button type="button" onClick={() => setShowPw(s => !s)} style={{
                     width: 28, height: 28, borderRadius: 6, border: 'none',
@@ -334,7 +347,7 @@ function UserFormModal({ open, initial, onClose, onSaved }) {
                   </button>
                 }
               />
-            </Field>
+            </Field>}
           </Section>
 
           <Section title="Profile">
@@ -661,6 +674,7 @@ export default function Users() {
   const [loading, setLoading] = useState(true);
   const [details, setDetails] = useState(null);
   const [error, setError]     = useState('');
+  const [sentTo, setSentTo]   = useState('');   // where the new account's temporary password went
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
@@ -728,6 +742,7 @@ export default function Users() {
 
   const handleSaved = (saved, wasEditing) => {
     const norm = normalizeFromServer(saved);
+    if (!wasEditing) setSentTo(saved?.temp_password_sent_to || '');
     setUsers(prev => wasEditing
       ? prev.map(u => u.id === norm.id ? norm : u)
       : [norm, ...prev]
@@ -876,6 +891,23 @@ export default function Users() {
           options={[{ value: 'Active', label: 'Active' }, { value: 'Inactive', label: 'Inactive' }]}
         />
       </div>
+
+      {/* A new account: say where its temporary password went */}
+      {sentTo && (
+        <div role="status" style={{
+          ...card, padding: '14px 20px',
+          borderLeft: `3px solid ${C.success}`,
+          display: 'flex', alignItems: 'center', gap: 12,
+        }}>
+          <Mail size={16} color={C.success} />
+          <p style={{ fontSize: 13, color: C.text, fontWeight: 500, flex: 1 }}>
+            Account created. A temporary password was emailed to <b>{sentTo}</b>. They choose their own when they first log in.
+          </p>
+          <button onClick={() => setSentTo('')} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* Error banner */}
       {error && (
