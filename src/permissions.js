@@ -41,14 +41,15 @@ export function isAdmin(role) {
   Routes each role may open. The validator sees everything agronomic — the
   dashboard, farms, crop cycles, varieties and the suitability rules (view only,
   so the validated RSI model is checked but not changed) — but not account
-  management, bulk data import, or the change log of what was edited.
+  management, bulk data import, or the activity log. Both can change their own
+  password.
 */
 const ROUTES = {
   [ROLE.ADMIN]: [
-    '/', '/map', '/farms', '/users', '/datasets', '/rules', '/import', '/changes',
+    '/', '/map', '/farms', '/users', '/datasets', '/rules', '/import', '/changes', '/password',
   ],
   [ROLE.VALIDATOR]: [
-    '/', '/map', '/farms', '/datasets', '/rules',
+    '/', '/map', '/farms', '/datasets', '/rules', '/password',
   ],
 };
 

@@ -3,13 +3,20 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { C } from '../theme';
 import { timeAgo } from '../timeAgo';
 
-/* Rows of the change log (GET /api/activity/changes/). Each row says who changed
-   what; rows with recorded values expand into a before → after table. */
+/* Rows of the activity log (GET /api/activity/changes/). Each row says who did
+   what, in which part of RiceFlow, and whether it worked; rows with recorded
+   values expand into a before → after table. */
 
 const ROLE_TAG = {
   admin:     { label: 'Admin',     color: C.primary, bg: C.primaryLighter },
   validator: { label: 'Validator', color: '#B7791F', bg: C.accentLight },
+  farmer:    { label: 'Farmer',    color: C.info,    bg: C.infoLight },
 };
+
+const chip = (color, bg) => ({
+  fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
+  color, backgroundColor: bg, flexShrink: 0, whiteSpace: 'nowrap',
+});
 
 /** Show a recorded value: ranges as "min–max", empty as "—". */
 function formatValue(v) {
@@ -51,7 +58,13 @@ function ChangeRow({ row, last, expandable }) {
         <p style={{ fontSize: 13, color: C.text, flex: 1, minWidth: 0 }}>
           <span style={{ fontWeight: 700 }}>{row.actor_name}</span>
           <span style={{ color: C.textSecondary }}> {row.summary}</span>
+          {/* Where it happened (the app, the website) or the record, when the summary doesn't say */}
+          {row.target && !row.summary?.includes(row.target) && (
+            <span style={{ color: C.textTertiary }}> · {row.target}</span>
+          )}
         </p>
+        {row.status === 'failed' && <span style={chip('#B91C1C', C.errorLight)}>Failed</span>}
+        {row.module && <span style={chip(C.textSecondary, C.surfaceAlt)}>{row.module}</span>}
         <span title={new Date(row.created_at).toLocaleString()}
           style={{ fontSize: 11, color: C.textTertiary, flexShrink: 0 }}>
           {timeAgo(row.created_at)}

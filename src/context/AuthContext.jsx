@@ -29,6 +29,17 @@ export function AuthProvider({ children }) {
     setUser(data.user);
   };
 
+  /* The change-password screen finished: keep the new tokens (the old ones were
+     revoked on the server) and the updated user, which opens the website. */
+  const passwordChanged = (data) => {
+    localStorage.setItem('admin_token',   data.access_token);
+    localStorage.setItem('admin_refresh', data.refresh_token);
+    localStorage.setItem('admin_user',    JSON.stringify(data.user));
+    api.invalidate();
+    setToken(data.access_token);
+    setUser(data.user);
+  };
+
   const logout = () => {
     // Revoke the refresh token server-side; don't make the user wait for it
     const refresh = localStorage.getItem('admin_refresh');
@@ -47,6 +58,17 @@ export function AuthProvider({ children }) {
     };
     window.addEventListener('auth:expired', onExpired);
     return () => window.removeEventListener('auth:expired', onExpired);
+  }, []);
+
+  // The server refused a request until this account chooses its own password
+  // (an admin made the account or set a temporary password for it)
+  useEffect(() => {
+    const onGate = (e) => {
+      if (e.detail !== 'password_change_required') return;
+      setUser(prev => (prev ? { ...prev, must_change_password: true } : prev));
+    };
+    window.addEventListener('auth:gate', onGate);
+    return () => window.removeEventListener('auth:gate', onGate);
   }, []);
 
   // On startup, confirm the saved session with the server. The API client renews an
@@ -76,8 +98,9 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      token, user, login, logout, checking,
+      token, user, login, logout, checking, passwordChanged,
       isAuthenticated: !!token,
+      mustChangePassword: !!user?.must_change_password,
       role: roleOf(user),
     }}>
       {children}

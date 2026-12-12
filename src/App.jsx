@@ -21,6 +21,7 @@ const load = {
   datasets:   () => import('./pages/Datasets'),
   rules:      () => import('./pages/Rules'),
   changes:    () => import('./pages/ChangeLog'),
+  password:   () => import('./pages/ChangePassword'),
 };
 
 const Dashboard  = lazy(load.dashboard);
@@ -30,6 +31,7 @@ const Users      = lazy(load.users);
 const Datasets   = lazy(load.datasets);
 const Rules      = lazy(load.rules);
 const ChangeLog  = lazy(load.changes);
+const ChangePassword = lazy(load.password);
 
 /* Once the shell is up and idle, pull every remaining route chunk and the data
    each page needs. By the time a nav item is clicked, both are already in
@@ -60,12 +62,16 @@ function Guarded({ path, children }) {
 }
 
 function AppRoutes() {
-  const { isAuthenticated, checking, role } = useAuth();
-  usePrefetch(isAuthenticated && !checking, isAdmin(role));
+  const { isAuthenticated, checking, role, mustChangePassword } = useAuth();
+  usePrefetch(isAuthenticated && !checking && !mustChangePassword, isAdmin(role));
 
   // Don't show the dashboard until a saved session has been confirmed
   if (checking) return <RouteFallback />;
   if (!isAuthenticated) return <Login />;
+  // An admin-made account (or a temporary password): choose your own first
+  if (mustChangePassword) {
+    return <Suspense fallback={<RouteFallback />}><ChangePassword forced /></Suspense>;
+  }
 
   return (
     <div style={{
@@ -91,6 +97,7 @@ function AppRoutes() {
               {/* Import is a panel on Rice Varieties now; old links land there */}
               <Route path="/import"   element={<Navigate to="/datasets" replace />} />
               <Route path="/changes"  element={<Guarded path="/changes"><ChangeLog /></Guarded>} />
+              <Route path="/password" element={<Guarded path="/password"><ChangePassword /></Guarded>} />
               <Route path="*"         element={<Navigate to="/" />} />
             </Routes>
           </Suspense>
