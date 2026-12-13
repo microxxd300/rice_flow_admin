@@ -483,7 +483,8 @@ export default function FarmMap() {
           </div>
         </div>
         <div style={{ height: 520, overflow: 'hidden', borderRadius: '0 0 12px 12px' }}>
-          <MapContainer center={[7.3086, 125.6839]} zoom={11} style={{ height: '100%', width: '100%' }}>
+          {/* isolation keeps Leaflet's high z-indexes inside the map, so it can't cover the bell panel */}
+          <MapContainer center={[7.3086, 125.6839]} zoom={11} style={{ height: '100%', width: '100%', isolation: 'isolate' }}>
             <style>{HEAT_BASE_CSS}</style>
             <TileLayer key={heatOn ? 'grey' : 'street'} className={heatOn ? 'heat-base' : ''}
               attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
